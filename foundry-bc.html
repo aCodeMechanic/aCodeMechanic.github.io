@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foundry BC case study: a legacy native app rewritten in Flutter | Gurkaranvir Singh Bambhrah</title>
+  <meta name="description" content="How Gurkaranvir Singh Bambhrah took Foundry BC from legacy native Android and iOS apps to one Flutter codebase: rating 3.0 to 4.5, crash rate 30% to 0.01%, all ANRs removed." />
+  <link rel="canonical" href="https://acodemechanic.github.io/foundry-bc.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Foundry BC: a legacy native app rewritten in Flutter" />
+  <meta property="og:description" content="Rating 3.0 to 4.5, crash rate 30% to 0.01%, three apps merged into one Flutter codebase in 5 months." />
+  <meta property="og:url" content="https://acodemechanic.github.io/foundry-bc.html" />
+  <meta property="og:image" content="https://acodemechanic.github.io/assets/og-card.jpg" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <script>
+    try { var t = localStorage.getItem('theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #EEF0F3; --surface: #F8F9FB; --ink: #12172B; --ink-soft: #3A4157; --muted: #5A6378;
+      --line: #D3D8E0; --blue: #0553B1; --night: #12172B;
+      --display: "Bricolage Grotesque", system-ui, sans-serif; --body: "Onest", system-ui, sans-serif;
+      --wrap: 820px; --gutter: clamp(20px, 5vw, 48px); color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) { --paper: #0E1220; --surface: #151A2B; --ink: #E8ECF4; --ink-soft: #B9C1D2; --muted: #8A93A8; --line: #262D42; --blue: #7FB0FF; --night: #080B14; color-scheme: dark; }
+    }
+    :root[data-theme="dark"] { --paper: #0E1220; --surface: #151A2B; --ink: #E8ECF4; --ink-soft: #B9C1D2; --muted: #8A93A8; --line: #262D42; --blue: #7FB0FF; --night: #080B14; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+    a { color: var(--blue); }
+    .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
+    header { border-bottom: 1px solid var(--line); background: var(--surface); }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .mark { font-family: var(--display); font-weight: 800; font-size: 20px; color: var(--ink); text-decoration: none; }
+    .mark span { color: var(--blue); }
+    header nav a { margin-left: 22px; color: var(--ink-soft); text-decoration: none; font-weight: 500; font-size: 15px; }
+    header nav a:hover { color: var(--blue); }
+    .eyebrow { margin: 56px 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--blue); }
+    h1 { font-family: var(--display); font-weight: 800; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; letter-spacing: -.02em; margin: 0 0 18px; }
+    .lede { font-size: 19px; color: var(--ink-soft); margin: 0 0 36px; }
+    .results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 0 0 48px; }
+    .results div { background: var(--surface); padding: 18px 20px; font-size: 14px; color: var(--muted); }
+    .results strong { display: block; font-family: var(--display); font-size: 26px; font-weight: 800; color: var(--ink); line-height: 1.2; margin-bottom: 2px; }
+    h2 { font-family: var(--display); font-weight: 700; font-size: 24px; margin: 44px 0 10px; letter-spacing: -.01em; }
+    p { margin: 0 0 16px; }
+    ul.points { padding-left: 20px; margin: 0 0 16px; }
+    ul.points li { margin-bottom: 8px; }
+    .shots { display: flex; gap: 12px; overflow-x: auto; padding: 8px 0 16px; margin: 32px 0 8px; scroll-snap-type: x mandatory; }
+    .shots img { height: 340px; width: auto; border-radius: 14px; border: 1px solid var(--line); scroll-snap-align: start; flex: none; }
+    .note { font-size: 14px; color: var(--muted); }
+    .cta { margin: 48px 0 64px; padding: 28px; border-radius: 16px; background: var(--night); color: #E8ECF4; }
+    .cta h2 { margin-top: 0; color: #fff; }
+    .cta p { color: #B7BED0; }
+    .cta a.btn { display: inline-block; margin: 6px 12px 0 0; padding: 11px 20px; border-radius: 999px; background: #fff; color: #12172B; font-weight: 600; text-decoration: none; }
+    .cta a.btn.ghost { background: transparent; color: #fff; border: 1px solid #ffffff55; }
+    @media (max-width: 640px) { .results { grid-template-columns: repeat(2, 1fr); } header nav a.hide-sm { display: none; } .shots img { height: 280px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a href="index.html" class="mark">Gurkaranvir<span>.</span></a>
+      <nav aria-label="Main">
+        <a href="index.html#work" class="hide-sm">Work</a>
+        <a href="index.html#experience" class="hide-sm">Experience</a>
+        <a href="assets/Gurkaranvir-Singh-Bambhrah-Resume.pdf" target="_blank" rel="noopener" data-goatcounter-click="resume-download-case-study">Résumé</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="eyebrow">Case study · GenAquarius · Mar 2025 to Nov 2026</p>
+    <h1>Foundry BC: from legacy native apps to one Flutter codebase</h1>
+    <p class="lede">Foundry BC supports young people aged 12 to 24 in British Columbia, and their caregivers, with virtual counselling, peer support and wellness resources. It has 45K+ users. I owned it for my whole time at GenAquarius, first stabilising the native apps and then leading their rewrite in Flutter.</p>
+
+    <div class="results" role="list" aria-label="Results">
+      <div role="listitem"><strong>3.0 → 4.5</strong>store rating</div>
+      <div role="listitem"><strong>30% → 0.01%</strong>crash rate</div>
+      <div role="listitem"><strong>0</strong>ANRs left</div>
+      <div role="listitem"><strong>3 → 1</strong>Android, iOS and web apps merged into one codebase</div>
+      <div role="listitem"><strong>276 → 134 MB</strong>native app size</div>
+      <div role="listitem"><strong>5 months</strong>to release, with 2 developers</div>
+    </div>
+
+    <h2>Where it started</h2>
+    <p>Foundry BC was a legacy codebase: separate native Android (Kotlin) and iOS (Swift) apps on outdated libraries and dependencies, plus a separate patient web app. The apps were falling behind App Store and Google Play requirements. The store rating sat at 3.0, the crash rate was 30%, and Android users were hitting ANRs.</p>
+
+    <h2>Step 1: stabilise what was live</h2>
+    <p>A rewrite takes months, and users needed a working app in the meantime. So I started with the apps already in production:</p>
+    <ul class="points">
+      <li>Updated the Android and iOS apps to current libraries and dependencies so they met each store's requirements.</li>
+      <li>Cut the native app size roughly in half, from 276 MB to 134 MB.</li>
+      <li>Kept shipping features and production fixes on the native apps while the new app was being built.</li>
+    </ul>
+
+    <h2>Step 2: rewrite it as one Flutter app</h2>
+    <p>I then led a complete rewrite in Flutter that merged the Android app, the iOS app and the patient web app into one codebase. The team was two people: I kept the native apps running in production and contributed to the Flutter code, while the other developer worked on Flutter full time. The new app was released in 5 months.</p>
+    <p>The Foundry BC Clinic portal stayed in React. Alongside the rewrite I sped it up and brought API response times under 200 ms with query optimisation, indexing, Redis caching and rate limiting.</p>
+
+    <h2>Step 3: ship steadily</h2>
+    <p>After the switch, we released three times in the first two months, then settled into releasing twice a month on 2-week sprints, with weekly client demos to agree on requirements early.</p>
+
+    <h2>Results</h2>
+    <ul class="points">
+      <li>Store rating went from 3.0 to 4.5.</li>
+      <li>Crash rate went from 30% to 0.01%, and all ANRs were removed.</li>
+      <li>Three apps (Android, iOS, web) became one Flutter codebase that two developers could build and maintain.</li>
+    </ul>
+
+    <div class="shots" tabindex="0" aria-label="Foundry BC screenshots from the App Store">
+      <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource112/v4/6f/e2/23/6fe223dd-060a-f9c0-aea9-8aed39089ac4/22635d22-2530-4913-ae43-b263cf150545_5.5__Display.png/600x0w.png" alt="Foundry BC emotional support" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+      <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource122/v4/d5/37/e2/d537e2cb-e89a-3030-be83-d88a10248911/12b8962b-5442-4720-a043-7ea78e41ed3f_5.5__Display-1.png/600x0w.png" alt="Foundry BC messaging service providers" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+      <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource112/v4/6a/9c/82/6a9c82fc-fac5-afc4-5009-d495558438c9/f03274fe-4de5-4c2d-9bb3-1509d6d7a42e_5.5__Display-2.png/600x0w.png" alt="Foundry BC peer support" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+      <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource122/v4/63/82/8f/63828fa6-c5e4-c0a9-ad9b-6ab5f9934583/f8e477ee-b897-4690-8fca-93fe6edb6a2f_5.5__Display-3.png/600x0w.png" alt="Foundry BC scheduling support" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+      <img src="https://is1-ssl.mzstatic.com/image/thumb/PurpleSource112/v4/d9/51/35/d9513598-798e-fa86-40ed-06566a9c050e/68b5e2dd-8a71-4535-85b8-dbc3da42d9f2_5.5__Display-4.png/600x0w.png" alt="Foundry BC articles and tools" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+    </div>
+    <p class="note">Screenshots from the App Store listing. Get the app on the <a href="https://apps.apple.com/ca/app/id1542266903" target="_blank" rel="noopener">App Store</a> or <a href="https://play.google.com/store/apps/details?id=ca.foundrybc.foundryapp" target="_blank" rel="noopener">Google Play</a>.</p>
+
+    <h2>Not the first time</h2>
+    <p>This was my third Flutter migration. At Inventum I merged 12 native public Wi-Fi apps (6 Android, 6 iOS) into one PM-WANI-compliant Flutter codebase, keeping the native Wi-Fi connection code and bridging it to Flutter through Platform Channels. At Sumeru I rewrote Abhyaasa (500K+ downloads) from Ionic to Flutter and raised its rating from 3.5 to 4.2.</p>
+
+    <section class="cta">
+      <h2>Have an app that needs the same?</h2>
+      <p>I'm open to mobile lead roles and available to join immediately. Email is the quickest way to reach me.</p>
+      <a class="btn" href="mailto:gsbambhrah@gmail.com" data-goatcounter-click="email-case-study">Email me</a>
+      <a class="btn ghost" href="assets/Gurkaranvir-Singh-Bambhrah-Resume.pdf" target="_blank" rel="noopener" data-goatcounter-click="resume-download-case-study">Download résumé</a>
+      <a class="btn ghost" href="index.html">See all my work</a>
+    </section>
+  </main>
+
+  <script>
+    var GOATCOUNTER_CODE = 'gurkaranvir';
+    if (GOATCOUNTER_CODE && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.protocol !== 'file:') {
+      var gc = document.createElement('script');
+      gc.async = true; gc.src = 'https://gc.zgo.at/count.js';
+      gc.setAttribute('data-goatcounter', 'https://' + GOATCOUNTER_CODE + '.goatcounter.com/count');
+      document.head.appendChild(gc);
+    }
+  </script>
+</body>
+</html>
